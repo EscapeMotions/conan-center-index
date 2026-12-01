@@ -76,7 +76,7 @@ class MSYS2Conan(ConanFile):
             self.output.info("Detected running inside a host MSYS2 environment (MSYSTEM is set). Avoiding killing msys to keep the host msys terminal running.")
 
     def config_options(self):
-        default_packages = "base-devel,binutils,gcc"
+        default_packages = "base-devel,binutils,gcc,perl"
         if self.settings_target is not None:
             arch = str(self.settings_target.arch)
             compiler = str(self.settings_target.get_safe("compiler", default="gcc"))

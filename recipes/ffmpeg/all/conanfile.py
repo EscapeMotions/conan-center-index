@@ -61,6 +61,7 @@ class FFMpegConan(ConanFile):
         "with_libx264": [True, False],
         "with_libx265": [True, False],
         "with_libvpx": [True, False],
+        "with_nvcodec": [True, False],
         "with_libmp3lame": [True, False],
         "with_libfdk_aac": [True, False],
         "with_libwebp": [True, False],
@@ -69,7 +70,6 @@ class FFMpegConan(ConanFile):
         "with_pulse": [True, False],
         "with_vaapi": [True, False],
         "with_vdpau": [True, False],
-        "with_nvenc": [True, False],
         "with_libvpl": [True, False],
         "with_amf": [True, False],
         "with_vulkan": [True, False],
@@ -156,6 +156,7 @@ class FFMpegConan(ConanFile):
         "with_libx264": True,
         "with_libx265": True,
         "with_libvpx": True,
+        "with_nvcodec": False,
         "with_libmp3lame": True,
         "with_libfdk_aac": True,
         "with_libwebp": True,
@@ -164,7 +165,6 @@ class FFMpegConan(ConanFile):
         "with_pulse": True,
         "with_vaapi": True,
         "with_vdpau": True,
-        "with_nvenc": False,
         "with_libvpl": False,
         "with_amf": False,
         "with_vulkan": False,
@@ -248,6 +248,7 @@ class FFMpegConan(ConanFile):
             "with_amf": ["avcodec"],
             "with_libx265": ["avcodec"],
             "with_libvpx": ["avcodec"],
+            "with_nvcodec": ["avcodec"],
             "with_libmp3lame": ["avcodec"],
             "with_libfdk_aac": ["avcodec"],
             "with_libwebp": ["avcodec"],
@@ -291,7 +292,6 @@ class FFMpegConan(ConanFile):
             del self.options.with_xlib
             del self.options.with_libdrm
         if self.settings.os not in ["Linux", "Windows"]:
-            del self.options.with_nvenc
             del self.options.with_libvpl
             del self.options.with_amf
         if self.settings.os != "Macos":
@@ -307,6 +307,18 @@ class FFMpegConan(ConanFile):
             del self.options.with_mediacodec
         if self.settings.os == "Android":
             del self.options.with_libfdk_aac
+
+        # FFmpeg disables ffnvcodec on unsupported architectures and operating systems.
+        # https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/configure#L7864-L7881
+        if self.settings.arch in ("x86", "x86_64"):
+            ffnvcodec_oses = ("Linux", "Windows", "FreeBSD")
+        elif self.settings.arch in ("armv8", "armv8.3", "ppc64le"):
+            ffnvcodec_oses = ("Linux", "Windows")
+        else:
+            ffnvcodec_oses = ()
+
+        if self.settings.os not in ffnvcodec_oses:
+            del self.options.with_nvcodec
 
     def configure(self):
         if self.options.shared:
@@ -327,11 +339,11 @@ class FFMpegConan(ConanFile):
         if self.options.with_libiconv:
             self.requires("libiconv/1.17")
         if self.options.get_safe("with_freetype"):
-            self.requires("freetype/2.13.2")
+            self.requires("freetype/[>=2.13.2 <3]")
         if self.options.with_libxml2:
             self.requires("libxml2/[>=2.12.5 <3]")
         if self.options.get_safe("with_fontconfig"):
-            self.requires("fontconfig/2.15.0")
+            self.requires("fontconfig/[>=2.15.0 <3]")
         if self.options.get_safe("with_fribidi"):
             self.requires("fribidi/1.0.13")
         if self.options.get_safe("with_harfbuzz"):
@@ -353,7 +365,7 @@ class FFMpegConan(ConanFile):
         if self.options.with_libx264:
             self.requires("libx264/[>=cci.20240224]")
         if self.options.with_libx265:
-            self.requires("libx265/[>=3.4 <4]")
+            self.requires("libx265/[>=3.4 <5]")
         if self.options.with_libvpx:
             self.requires("libvpx/[>=1.15.2 <2]")
         if self.options.with_libmp3lame:
@@ -378,10 +390,6 @@ class FFMpegConan(ConanFile):
             self.requires("libva/2.23.0")
         if self.options.get_safe("with_vdpau"):
             self.requires("vdpau/system")
-        if self.options.get_safe("with_nvenc"):
-            # NVENC: header-only; ffmpeg loads the driver's libnvidia-encode / nvEncodeAPI64.dll
-            # and libcuda / nvcuda.dll at runtime. 12.1 needs driver 530.41 (Linux) / 531.61 (Windows).
-            self.requires("nv-codec-headers/12.1.14.0")
         if self.options.get_safe("with_libvpl"):
             # Intel Quick Sync Video (h264_qsv, hevc_qsv): the oneVPL dispatcher, which loads the
             # GPU runtime installed with Intel's driver (libmfx-gen / libmfx64-gen.dll) at runtime.
@@ -404,7 +412,9 @@ class FFMpegConan(ConanFile):
             self.requires("whisper-cpp/[>=1.7.6 <2]")
         if self.options.get_safe("with_openapv"):
             self.requires("openapv/0.2.0.4")
-
+        if self.options.get_safe("with_nvcodec"):
+            self.requires("nv-codec-headers/[>=11.1.5.3 <12.0 || >=12.0.16.1 <12.1 || >=12.1.14.0 <14]")
+            
     def validate(self):
         if self.options.with_ssl == "securetransport" and not is_apple_os(self):
             raise ConanInvalidConfiguration(
@@ -590,14 +600,14 @@ class FFMpegConan(ConanFile):
             opt_enable_disable("jni", self.options.get_safe("with_jni")),
             opt_enable_disable("mediacodec", self.options.get_safe("with_mediacodec")),
             opt_enable_disable("xlib", self.options.get_safe("with_xlib")),
-            # ffnvcodec (nv-codec-headers) for the NVENC encoders and the CUDA hwcontext they use;
-            # CUVID decoding stays off.
-            opt_enable_disable("ffnvcodec", self.options.get_safe("with_nvenc")),
-            opt_enable_disable("nvenc", self.options.get_safe("with_nvenc")),
-            opt_enable_disable("cuda", self.options.get_safe("with_nvenc")),
+            opt_enable_disable("ffnvcodec", self.options.get_safe("with_nvcodec")),
+            opt_enable_disable("cuda", self.options.get_safe("with_nvcodec")),
+            opt_enable_disable("nvenc", self.options.get_safe("with_nvcodec")),
+            opt_enable_disable("nvdec", self.options.get_safe("with_nvcodec")),
+            opt_enable_disable("cuvid", self.options.get_safe("with_nvcodec")),
+            # FIXME: CUDA kernel compilation
             "--disable-cuda-llvm",
-            "--disable-cuvid",  # FIXME: CUVID support
-            "--disable-nvdec",
+            "--disable-cuda-nvcc",
             opt_enable_disable("libvpl", self.options.get_safe("with_libvpl")),
             opt_enable_disable("amf", self.options.get_safe("with_amf")),
             # Licenses
@@ -686,7 +696,6 @@ class FFMpegConan(ConanFile):
         if self.settings.build_type == "Debug":
             args.extend([
                 "--disable-optimizations",
-                "--disable-mmx",
                 "--disable-stripping",
                 "--enable-debug",
             ])
@@ -933,7 +942,11 @@ class FFMpegConan(ConanFile):
                 avdevice.system_libs = ["ole32", "psapi", "strmiids", "uuid", "oleaut32", "shlwapi", "gdi32", "vfw32"]
             avutil.system_libs = ["user32", "bcrypt"]
             if self.options.avformat:
-                avformat.system_libs = ["secur32"]
+                avformat.system_libs = ["ws2_32"]
+                if not self.options.with_ssl:
+                    avformat.system_libs.append("secur32")
+                    if Version(self.version) >= "8.0":
+                        avformat.system_libs.extend(["crypt32", "ncrypt"])
         elif is_apple_os(self):
             if self.options.avdevice:
                 avdevice.frameworks = ["CoreFoundation", "Foundation", "CoreGraphics"]
@@ -1008,6 +1021,8 @@ class FFMpegConan(ConanFile):
                 avcodec.requires.append("libjxl::libjxl")
             if self.options.get_safe("with_openapv"):
                 avcodec.requires.append("openapv::openapv")
+            if self.options.get_safe("with_nvcodec"):
+                avcodec.requires.append("nv-codec-headers::nv-codec-headers")
 
         if self.options.avformat:
             if self.options.with_bzip2:
@@ -1053,9 +1068,6 @@ class FFMpegConan(ConanFile):
         if self.options.get_safe("with_vdpau"):
             avutil.requires.append("vdpau::vdpau")
 
-        if self.options.get_safe("with_nvenc"):
-            avutil.requires.append("nv-codec-headers::nv-codec-headers")
-
         if self.options.get_safe("with_libvpl"):
             avutil.requires.append("libvpl::dispatcher")
 
@@ -1067,3 +1079,4 @@ class FFMpegConan(ConanFile):
 
         if self.options.get_safe("with_vulkan"):
             avutil.requires.append("vulkan-loader::vulkan-loader")
+

@@ -1,20 +1,34 @@
 # this package's recipe relies on version suffixes to handle imgui's docking branch.
 # Suffix: -docking for docking branch sources
 sources:
-  "1.92.8":
+  "1.93.0":
     core:
-      url: "https://github.com/ocornut/imgui/archive/v1.92.8.tar.gz"
-      sha256: "fecb33d33930e12ff53a34064e9d3a06c8f7c3e04408f14cd36c80e3faac863b"
+      url: "https://github.com/ocornut/imgui/archive/v1.93.0.tar.gz"
+      sha256: "f7bf6bc76e5d79d40d751096663e6c5d18daf08129dd52e7f7b09e4251c8eeee"
     testengine:
-      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.92.8.tar.gz"
-      sha256: "66411ef3a0b7d42183a96cba079bceef8fa2c79f5d3507f8a183cbcc1d33ecc2"
-  "1.92.8-docking":
+      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.93.0.tar.gz"
+      sha256: "1a65938e1b9a6f5f154ec1f92a6b5a14ea6ef6b4247ca22cd166c19e5befd6a5"
+  "1.93.0-docking":
     core:
-      url: "https://github.com/ocornut/imgui/archive/v1.92.8-docking.tar.gz"
-      sha256: "ca0653454ed371b7a87e9b0bc29a5d15c9be7f7c0fbe778042fc48c71df1d3d8"
+      url: "https://github.com/ocornut/imgui/archive/v1.93.0-docking.tar.gz"
+      sha256: "746c265540bd3aa109570f29492ef4d8f5b421dd9fd0049c35ca35f21496f1a5"
     testengine:
-      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.92.8.tar.gz"
-      sha256: "66411ef3a0b7d42183a96cba079bceef8fa2c79f5d3507f8a183cbcc1d33ecc2"
+      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.93.0.tar.gz"
+      sha256: "1a65938e1b9a6f5f154ec1f92a6b5a14ea6ef6b4247ca22cd166c19e5befd6a5"
+  "1.92.9b":
+    core:
+      url: "https://github.com/ocornut/imgui/archive/v1.92.9b.tar.gz"
+      sha256: "21d8a0a565e85dce943e375db00812c2f3f0ab21f3f0f7964e364a63422d7f99"
+    testengine:
+      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.92.9.tar.gz"
+      sha256: "6f48d2eeedc60c7857c4cc7ee7129ade50a6a932bfeb66b5e116bd2f6733af2b"
+  "1.92.9b-docking":
+    core:
+      url: "https://github.com/ocornut/imgui/archive/v1.92.9b-docking.tar.gz"
+      sha256: "90ded916bd57db2e0e171b6b098940a47c6f5042725dcdc67fb19940ca8bfdcc"
+    testengine:
+      url: "https://github.com/ocornut/imgui_test_engine/archive/v1.92.9.tar.gz"
+      sha256: "6f48d2eeedc60c7857c4cc7ee7129ade50a6a932bfeb66b5e116bd2f6733af2b"
   "1.91.8":
     core:
       url: "https://github.com/ocornut/imgui/archive/v1.91.8.tar.gz"

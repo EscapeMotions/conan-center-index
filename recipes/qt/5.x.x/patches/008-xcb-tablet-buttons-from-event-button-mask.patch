@@ -1,7 +1,6 @@
-diff --git a/src/plugins/platforms/xcb/qxcbconnection_xi2.cpp b/src/plugins/platforms/xcb/qxcbconnection_xi2.cpp
 --- a/src/plugins/platforms/xcb/qxcbconnection_xi2.cpp
 +++ b/src/plugins/platforms/xcb/qxcbconnection_xi2.cpp
-@@ -1283,20 +1283,36 @@ bool QXcbConnection::xi2HandleTabletEvent(const void *event, TabletData *tabletD
+@@ -1194,20 +1194,36 @@
      bool handled = true;
      const auto *xiDeviceEvent = reinterpret_cast<const qt_xcb_input_device_event_t *>(event);
  
@@ -40,7 +39,7 @@ diff --git a/src/plugins/platforms/xcb/qxcbconnection_xi2.cpp b/src/plugins/plat
          xi2ReportTabletEvent(event, tabletData);
          break;
      case XCB_INPUT_PROPERTY: {
-@@ -1334,6 +1350,7 @@ bool QXcbConnection::xi2HandleTabletEvent(const void *event, TabletData *tabletD
+@@ -1245,6 +1261,7 @@
                                  tabletData->tool, tabletData->pointerType, tabletData->serialId);
                          } else {
                              tabletData->inProximity = false;

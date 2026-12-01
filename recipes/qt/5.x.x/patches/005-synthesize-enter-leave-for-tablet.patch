@@ -1,11 +1,11 @@
-diff --git a/src/widgets/kernel/qwidgetwindow.cpp b/src/widgets/kernel/qwidgetwindow.cpp
-index 4165232..27d90a7 100644
 --- a/src/widgets/kernel/qwidgetwindow.cpp
 +++ b/src/widgets/kernel/qwidgetwindow.cpp
-@@ -1100,6 +1100,18 @@ void QWidgetWindow::handleTabletEvent(QTabletEvent *event)
+@@ -1108,6 +1108,18 @@
+         ev.setAccepted(false);
+         QGuiApplication::forwardEvent(widget, &ev, event);
          event->setAccepted(ev.isAccepted());
-     }
- 
++    }
++
 +     /**
 +     * Synthesize Enter/Leave events if it is requested by the system and user
 +     */
@@ -16,8 +16,6 @@ index 4165232..27d90a7 100644
 +
 +        QApplicationPrivate::dispatchEnterLeave(widget, qt_last_mouse_receiver, event->globalPos());
 +        qt_last_mouse_receiver = widget;
-+    }
-+
+     }
+ 
      if (event->type() == QEvent::TabletRelease && event->buttons() == Qt::NoButton)
-         qt_tablet_target = nullptr;
- }
