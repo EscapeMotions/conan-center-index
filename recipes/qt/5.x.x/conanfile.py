@@ -66,6 +66,9 @@ class QtConan(ConanFile):
         "with_gstreamer": [True, False],
         "with_pulseaudio": [True, False],
         "with_dbus": [True, False],
+        # -dbus-runtime: QtDBus dlopens the system libdbus-1.so.3 instead of linking it, so no dbus
+        # package is required and an app still starts on a host without libdbus
+        "with_dbus_runtime": [True, False],
         "with_gssapi": [True, False],
         "with_atspi": [True, False],
         "with_md4c": [True, False],
@@ -111,6 +114,7 @@ class QtConan(ConanFile):
         "with_gstreamer": False,
         "with_pulseaudio": False,
         "with_dbus": False,
+        "with_dbus_runtime": False,
         "with_gssapi": False,
         "with_atspi": False,
         "with_md4c": True,
@@ -235,6 +239,7 @@ class QtConan(ConanFile):
 
         if not self.options.with_dbus:
             self.options.rm_safe("with_atspi")
+            self.options.rm_safe("with_dbus_runtime")
 
         if self.options.multiconfiguration:
             del self.settings.build_type
@@ -459,7 +464,7 @@ class QtConan(ConanFile):
             self.requires("gst-plugins-base/1.19.2")
         if self.options.get_safe("with_pulseaudio", False):
             self.requires("pulseaudio/14.2")
-        if self.options.with_dbus:
+        if self.options.with_dbus and not self.options.get_safe("with_dbus_runtime"):
             self.requires("dbus/1.15.8")
         if self.options.qtwayland:
             self.requires("wayland/1.22.0")
@@ -728,7 +733,7 @@ class QtConan(ConanFile):
             args.append("--pulseaudio" if self.options.get_safe("with_pulseaudio", False) else "--no-pulseaudio")
 
         if self.options.with_dbus:
-            args.append("-dbus-linked")
+            args.append("-dbus-runtime" if self.options.get_safe("with_dbus_runtime") else "-dbus-linked")
         else:
             args.append("-no-dbus")
 
@@ -1129,7 +1134,7 @@ Prefix = ..""")
             self.cpp_info.components[componentname].defines = []
 
         if self.options.with_dbus:
-            _create_module("DBus", ["dbus::dbus"])
+            _create_module("DBus", [] if self.options.get_safe("with_dbus_runtime") else ["dbus::dbus"])
         if self.options.gui:
             gui_reqs = []
             if self.options.with_dbus:
