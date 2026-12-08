@@ -1,0 +1,78 @@
+Backport of qtbase 142ab4f2ca9c (6cc825337293) and da9f02a4b72e (339b2600832d), 6.12 branch:
+the 6.12.0 SC_SpinBoxEditField rect starts at x=0 and, without buttons, ends at x=0,
+so a NoButtons spin box shows no text (QTBUG-151308). Drop at 6.12.1.
+
+--- a/src/widgets/styles/qstylesheetstyle.cpp
++++ b/src/widgets/styles/qstylesheetstyle.cpp
+@@ -5869,45 +5869,38 @@
+                 switch (sc) {
+                 case SC_SpinBoxFrame:
+                     return rule.borderRect(opt->rect);
+-                case SC_SpinBoxEditField:
+-                    {
+-                        QRect r = rule.contentsRect(opt->rect);
+-                        // Use the widest button on each side to determine edit field size.
+-                        Qt::Alignment upAlign, downAlign;
+-
+-                        upAlign = upRule.hasPosition() ? upRule.position()->position
+-                                : Qt::Alignment(Qt::AlignRight);
++                case SC_SpinBoxEditField: {
++                    QRect r = rule.contentsRect(opt->rect);
++                    if (spin->buttonSymbols != QAbstractSpinBox::NoButtons) {
++                        // Keep the edit field inside the contents rect and outside both buttons.
++                        Qt::Alignment upAlign =
++                                upRule.hasPosition() ? upRule.position()->position : Qt::AlignRight;
+                         upAlign = resolveAlignment(opt->direction, upAlign);
++                        upAlign &= Qt::AlignLeft | Qt::AlignRight;
+ 
+-                        downAlign = downRule.hasPosition() ? downRule.position()->position
+-                                : Qt::Alignment(Qt::AlignRight);
++                        Qt::Alignment downAlign = downRule.hasPosition()
++                                ? downRule.position()->position
++                                : Qt::AlignRight;
+                         downAlign = resolveAlignment(opt->direction, downAlign);
++                        downAlign &= Qt::AlignLeft | Qt::AlignRight;
+ 
+-                        const bool hasButtons = (spin->buttonSymbols != QAbstractSpinBox::NoButtons);
++                        const QRect upRect = subControlRect(CC_SpinBox, opt, SC_SpinBoxUp, w);
++                        const QRect downRect = subControlRect(CC_SpinBox, opt, SC_SpinBoxDown, w);
+ 
+-                        const QRect upRect = hasButtons
+-                                ? subControlRect(CC_SpinBox, opt, SC_SpinBoxUp, w) : QRect(0,0,0,0);
+-                        const QRect downRect = hasButtons
+-                                ? subControlRect(CC_SpinBox, opt, SC_SpinBoxDown, w) : QRect(0,0,0,0);
+-
+-                        int cutLeft = 0;
+-                        int cutRight = r.right();
+-                        if (upAlign & Qt::AlignLeft && downAlign & Qt::AlignLeft) {
+-                            cutLeft = qMax(upRect.x() + upRect.width(), downRect.x() + downRect.width());
+-                        } else if (upAlign & Qt::AlignRight && downAlign & Qt::AlignRight) {
+-                            cutRight = qMin(upRect.x(), downRect.x());
+-                        } else if (upAlign & Qt::AlignLeft && downAlign & Qt::AlignRight) {
+-                            cutLeft = upRect.x() + upRect.width();
+-                            cutRight = downRect.x();
+-                        } else if (upAlign & Qt::AlignRight && downAlign & Qt::AlignLeft) {
+-                            cutLeft = downRect.x() + downRect.width();
+-                            cutRight = upRect.x();
+-                        }
+-
+-                        r.setRight(cutRight);
+-                        r.setLeft(cutLeft);
+-                        return r;
++                        const auto excludeButton = [&r](Qt::Alignment alignment, const QRect &button) {
++                            if (button.isEmpty())
++                                return;
++                            // QRect edges are inclusive; leave no shared pixel column.
++                            if (alignment & Qt::AlignLeft)
++                                r.setLeft(qMax(r.left(), button.right() + 1));
++                            else if (alignment & Qt::AlignRight)
++                                r.setRight(qMin(r.right(), button.left() - 1));
++                        };
++                        excludeButton(upAlign, upRect);
++                        excludeButton(downAlign, downRect);
+                     }
++                    return r;
++                }
+                 case SC_SpinBoxDown:
+                     if (downRuleMatch)
+                         return positionRect(w, rule, downRule, PseudoElement_SpinBoxDownButton,
